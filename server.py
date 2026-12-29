@@ -5,7 +5,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent
-CATALOGUE = json.loads(re.search(r'<script type="application/json" id="catalogue">(.*?)</script>', (ROOT/"public/index.html").read_text(), re.S)[1])["programs"]
+PUBLIC_DIR = Path("/var/www/fastleasing/origin/master/frontend/src")
+CATALOGUE = json.loads(re.search(r'<script type="application/json" id="catalogue">(.*?)</script>', (PUBLIC_DIR / "index.html").read_text(encoding="utf-8"), re.S)[1])["programs"]
 SOURCES = {"header":"Заказать звонок — шапка","mobile":"Заказать звонок — мобильное меню","hero":"Первый экран","purpose":"Выбор имущества","scenario":"Что входит в расчёт","schedule":"График платежей","faq":"Вопросы и ответы","end":"Форма в контактах"}
 GRAPHS = {"even":"Равномерный","less":"Убывающий","season":"Сезонный"}
 UTM_KEYS = ("utm_source","utm_medium","utm_campaign","utm_content","utm_term","yclid")
@@ -115,7 +116,8 @@ class Rate:
             if len(q)>=10:return False
             q.append(now);return True
 class Handler(SimpleHTTPRequestHandler):
-    def __init__(self,*args,**kw):super().__init__(*args,directory=str(ROOT/"public"),**kw)
+    def __init__(self, *args, **kw):
+        super().__init__(*args, directory=str(PUBLIC_DIR), **kw)
     def log_message(self,*args):pass
     def end_headers(self):
         self.send_header("X-Content-Type-Options","nosniff")
