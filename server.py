@@ -5,7 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent
-PUBLIC_DIR = Path("/var/www/fastleasing/origin/master/frontend/src")
+PUBLIC_DIR = Path("/frontend_src")
 CATALOGUE = json.loads(re.search(r'<script type="application/json" id="catalogue">(.*?)</script>', (PUBLIC_DIR / "index.html").read_text(encoding="utf-8"), re.S)[1])["programs"]
 SOURCES = {"header":"Заказать звонок — шапка","mobile":"Заказать звонок — мобильное меню","hero":"Первый экран","purpose":"Выбор имущества","scenario":"Что входит в расчёт","schedule":"График платежей","faq":"Вопросы и ответы","end":"Форма в контактах"}
 GRAPHS = {"even":"Равномерный","less":"Убывающий","season":"Сезонный"}
@@ -134,7 +134,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get("Origin") not in self.server.origins: self.reply(403,{"ok":False});return
         if self.headers.get("Content-Type","").split(";")[0].strip().lower()!="application/json":self.reply(415,{"ok":False});return
         peer=self.client_address[0]
-        if self.server.trust_proxy and peer in ("127.0.0.1","::1"):peer=self.headers.get("X-Real-IP",peer)[:64]
+        if self.server.trust_proxy: peer=self.headers.get("X-Real-IP",peer)[:64]
         if not self.server.rate.allow(peer):self.reply(429,{"ok":False});return
         try:
             size=int(self.headers.get("Content-Length","0"))
@@ -160,7 +160,7 @@ def main():
     if args.command=="status":print(outbox.summary());return
     client=config()
     origins=[s.strip().rstrip("/") for s in os.environ.get("FAST_ORIGINS","https://fastleasing.ru,https://www.fastleasing.ru").split(",") if s.strip()]
-    addr=("127.0.0.1",int(os.environ.get("FAST_PORT","8088")))
+    addr=("0.0.0.0",int(os.environ.get("FAST_PORT","8088")))
     server=make_server(addr,outbox,origins,trust_proxy=os.environ.get("FAST_TRUST_PROXY")=="1")
     stop=threading.Event();threading.Thread(target=worker,args=(outbox,client,stop),daemon=True).start()
     print("FAST website listening on "+str(addr),flush=True)
